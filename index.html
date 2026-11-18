@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Product Box Size</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4F46E5">
+<meta name="theme-color" content="#1D2B4F">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -952,6 +952,100 @@ button:active:not(.mx-del):not(.bell){transform:translateY(2px); box-shadow:0 1p
 @media (max-width:899px){
   .card{box-shadow:0 4px 0 var(--edge-soft), 0 6px 14px rgba(20,22,43,.08);}
 }
+/* ============================================================
+   VYAPAR THEME — Vyapar Stock app (MyVyapar "th-vyapar") jaisa roop.
+   Sab se neeche hai taaki upar ki har layer par lage. Sirf rang aur
+   nav ki jagah badalti hai, markup/logic wahi hai:
+   - safed header, naam me golden accent
+   - navy (#1D2B4F) menu: PC par baayein sidebar, phone par neeche patti
+   - chuna hua tab golden (#E8A920), mukhya button neele, dono 3D edge ke saath
+   - card safed, baaein golden patti, heading navy
+   ============================================================ */
+:root{
+  --maroon:#1D4ED8; --maroon-dark:#1E3A8A; --maroon-glow:rgba(29,78,216,.28);
+  --vy-red:#E8A920; --vy-red-dark:#9C6E0C; --vy-navy:#1D2B4F;
+  --ink:#1F2937; --rule:#E5E7EB; --radius:14px;
+}
+:root[data-theme="dark"]{
+  --maroon:#60A5FA; --maroon-dark:#93C5FD; --maroon-glow:rgba(96,165,250,.3);
+  --ink:#ECEDF7; --rule:#2E3145;
+}
+body, button, .btn, input, select, textarea, h1, h2, h3,
+.nav-item, .more-menu-item, .segmented button, .pill, .pill-select{
+  font-family:'Segoe UI',system-ui,'Inter',sans-serif;
+}
+a{color:var(--maroon);}
+
+/* Header: safed patti, neeche golden line */
+.hero-banner{
+  background:var(--white-card); border-bottom:3px solid var(--vy-red);
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.hero-banner::before{display:none;}
+.hero-banner h1{color:var(--ink); text-shadow:none;}
+.hero-banner h1 span{color:#C58A0A;}
+:root[data-theme="dark"] .hero-banner h1 span{color:#F5C451;}
+.hero-banner .eyebrow{color:var(--ink-soft); text-shadow:none;}
+.brand-mark{
+  background:linear-gradient(135deg,#FFD766,#E8A920); border-color:transparent;
+  box-shadow:0 3px 0 var(--vy-red-dark), 0 5px 10px rgba(232,169,32,.3);
+}
+.bell{background:var(--paper); border-color:var(--rule); color:var(--ink); box-shadow:0 3px 0 var(--edge-soft);}
+.bell.on{background:#FEF3C7; border-color:#FCD34D;}
+:root[data-theme="dark"] .bell.on{background:#3A2A0E; border-color:#7A5A1E;}
+.bell-n{border-color:var(--white-card);}
+.hero-banner .who button.primary{color:#fff; border-color:#1E3A8A; background:linear-gradient(180deg,#3B82F6,#1D4ED8);}
+.hero-banner .who button.primary:hover{background:linear-gradient(180deg,#3B82F6,#1D4ED8); border-color:#1E3A8A; filter:brightness(1.08);}
+.hero-banner .who button:not(.primary){background:var(--paper); color:var(--ink); border-color:var(--rule);}
+.hero-banner .who button:not(.primary):hover{background:var(--paper-dark);}
+
+/* Card: golden patti, navy heading */
+.card{border-left:4px solid var(--vy-red);}
+.card:not(.prod-card):not(.bs-card) > h3:first-child{background:linear-gradient(90deg,#1D2B4F,#2F4580);}
+.accordion-caret{background:#FEF3C7; color:#92400E;}
+.link-hit:hover{background:#FFFBEB;}
+:root[data-theme="dark"] .link-hit:hover{background:var(--paper-dark);}
+:root[data-theme="dark"] .accordion-caret{background:#3A2A0E; color:#FBBF24;}
+input:focus, select:focus, textarea:focus{border-color:var(--vy-red); box-shadow:0 0 0 3px rgba(232,169,32,.28);}
+
+/* Button: neela 3D; chuna hua tab/segment: golden 3D */
+button.primary{
+  background:linear-gradient(180deg,#3B82F6,#1D4ED8); border-color:#1E3A8A;
+  box-shadow:0 4px 0 #1E3A8A, 0 6px 12px rgba(29,78,216,.3);
+}
+button.primary:hover{background:linear-gradient(180deg,#3B82F6,#1D4ED8); border-color:#1E3A8A; filter:brightness(1.08);}
+.segmented button.on{
+  background:linear-gradient(180deg,#FFE08A,#E8A920) !important; color:#3A2A00; text-shadow:none;
+  box-shadow:0 3px 0 #9C6E0C, 0 5px 10px rgba(232,169,32,.3);
+}
+.mix-total{background:linear-gradient(135deg,#1D2B4F,#2F4580); box-shadow:0 5px 0 #111A33, 0 10px 20px rgba(29,43,79,.35);}
+
+/* Menu: navy patti, golden chuna hua tab */
+.bottom-nav{
+  background:var(--vy-navy); border-top:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.nav-item{color:#CBD5E1;}
+.nav-item.active{
+  background:linear-gradient(180deg,#FFE08A,#E8A920) !important; color:#3A2A00;
+  box-shadow:0 3px 0 #9C6E0C, 0 5px 10px rgba(0,0,0,.3);
+}
+.more-menu-item.active{background:#FEF3C7; color:#92400E;}
+.nav-item.active .nav-label{color:#3A2A00;}
+:root[data-theme="dark"] .more-menu-item.active{background:#3A2A0E; color:#FBBF24;}
+
+@media (min-width:900px){
+  /* PC: Vyapar jaisa baayein sidebar */
+  .bottom-nav{
+    top:0; bottom:0; left:0; right:auto; width:220px; margin:0;
+    flex-direction:column; justify-content:flex-start; align-items:stretch; gap:3px;
+    padding:18px 10px; box-shadow:2px 0 12px rgba(0,0,0,.18); overflow-y:auto;
+  }
+  .nav-item{justify-content:flex-start; padding:11px 14px; font-size:15px; border-radius:8px;}
+  .nav-item:hover{background:rgba(255,255,255,.08);}
+  .app{margin-left:220px; padding-bottom:28px;}
+}
+@media print{ .app{margin-left:0;} }
 </style>
 </head>
 <body>
@@ -1756,7 +1850,7 @@ function topbar(){
       <span class="brand-mark">${BOX_LOGO}</span>
       <span>
         <span class="eyebrow" style="display:block">Packing Reference</span>
-        <h1>Product Box Size</h1>
+        <h1>Product <span>Box Size</span></h1>
       </span>
     </div>
     ${vyaparLoaded ? (()=>{ const n = lowStockProducts().length; return `<button class="bell${n ? ' on' : ''}" onclick="showLowStockList()" title="${LOW_STOCK_AT} થી ઓછો સ્ટોક">🔔${n ? `<span class="bell-n">${n}</span>` : ''}</button>`; })() : ''}
