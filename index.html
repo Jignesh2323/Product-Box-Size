@@ -1123,6 +1123,7 @@ let vyaparLive = [];
 let vyaparIndex = {};
 let linksCache = [];
 let vyaparLoaded = false;
+let vyaparFetchedAt = 0;   // aakhri baar database se kab padha (ms)
 
 async function loadVyapar(force){
   if(vyaparLoaded && !force) return {};
@@ -1150,6 +1151,7 @@ async function loadVyapar(force){
   vyaparIndex = {};
   vyaparCache.forEach(v => { vyaparIndex[v.item_name.toLowerCase()] = v; });
   vyaparLoaded = true;
+  vyaparFetchedAt = Date.now();
   return {};
 }
 function lastSyncedAt(){
@@ -1194,7 +1196,7 @@ function syncAgeText(h){
    sirf tab bolta hai jab kehne layak kuch ho. */
 function syncStaleNote(){
   if(!vyaparLoaded) return '';
-  const warn = (head, rest) => `<div class="msg warn">⚠️ <b>${head}</b> — ${rest}</div>`;
+  const warn = (head, rest) => `<div class="msg warn">⚠️ <b>${head}</b> — ${rest} <button onclick="refreshVyaparNow()" style="min-height:32px; padding:4px 12px; margin-left:6px; font-size:12.5px">🔄 હમણાં તાજું કરો</button></div>`;
   const s = syncAge();
   if(s && s.hours > SYNC_STALE_HOURS){
     return warn('સ્ટોક જૂનો છે',
@@ -3122,6 +3124,49 @@ function copySetupSql(){
     .then(()=>toast('SQL કૉપી થઈ ગયું — Supabase SQL Editor માં પેસ્ટ કરો.'))
     .catch(()=>{ console.log(SETUP_SQL); toast('કૉપી ન થયું — console માં પ્રિન્ટ કરી દીધું.', 'error'); });
 }
+
+
+/* ---------------- Taaza stock apne aap ----------------
+   Pehle stock sirf app khulte waqt ek baar load hota tha. PC par tab ya phone
+   par installed app hafton khula rehta hai, to database me roz naya data aane
+   ke baad bhi screen par purana hi dikhta tha aur "સ્ટોક જૂનો છે" banner aa
+   jaata tha (10 Dec ka data 18 Dec tak). Ab app wapas saamne aate hi, net
+   lautne par, aur har 10 minute me khud dobara load karta hai. */
+const REFRESH_MIN_MS = 5 * 60 * 1000;
+let vyaparRefreshing = false, vyaparRenderPending = false;
+function userIsBusy(){
+  const a = document.activeElement;
+  return (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.modal-backdrop');
+}
+async function refreshVyapar(force){
+  if(vyaparRefreshing || document.hidden || !vyaparLoaded) return false;
+  if(!force && Date.now() - vyaparFetchedAt < REFRESH_MIN_MS){
+    // Data naya aa chuka tha par user type kar raha tha — ab screen badal do.
+    if(vyaparRenderPending && !userIsBusy()){ vyaparRenderPending = false; await render(); }
+    return false;
+  }
+  vyaparRefreshing = true;
+  try{
+    const before = String(lastSyncedAt()) + '|' + String(lastSourceAt());
+    const r = await loadVyapar(true);
+    if(r.error) return false;                 // net nahi: jo hai wahi rehne do
+    const changed = before !== String(lastSyncedAt()) + '|' + String(lastSourceAt());
+    if(changed || vyaparRenderPending){
+      // Type karte waqt ya popup khula ho to screen nahi chhedte — baad me.
+      if(userIsBusy()) vyaparRenderPending = true;
+      else { vyaparRenderPending = false; await render(); }
+    }
+    return true;
+  } finally { vyaparRefreshing = false; }
+}
+async function refreshVyaparNow(){
+  const ok = await refreshVyapar(true);
+  toast(ok ? 'સ્ટોક તાજો થઈ ગયો.' : 'તાજું ન થયું — નેટ તપાસો.', ok ? undefined : 'error');
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshVyapar(); });
+window.addEventListener('focus',  ()=>refreshVyapar());
+window.addEventListener('online', ()=>refreshVyapar(true));
+setInterval(()=>refreshVyapar(), 10 * 60 * 1000);
 
 /* ---------------- boot ---------------- */
 (async function boot(){
