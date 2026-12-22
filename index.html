@@ -1154,9 +1154,20 @@ async function loadVyapar(force){
   vyaparFetchedAt = Date.now();
   return {};
 }
+/* Live push ke baad har item ka synced_at alag hota hai (jiska stock badla
+   sirf wahi row chhui jaati hai), isliye sabse naya dhoondhte hain. Raw
+   string bhi rakhte hain: usme microsecond hain jo JS Date kaat deta hai, aur
+   live poll usi se "iske baad kya badla" poochhta hai. */
+let vyaparMaxSyncedRaw = null;
 function lastSyncedAt(){
-  const v = vyaparCache.find(x => x.synced_at);
-  return v ? new Date(v.synced_at) : null;
+  let best = null, raw = null;
+  vyaparCache.forEach(v => {
+    if(!v.synced_at) return;
+    const d = new Date(v.synced_at);
+    if(!best || d > best || (d.getTime() === best.getTime() && v.synced_at > raw)){ best = d; raw = v.synced_at; }
+  });
+  vyaparMaxSyncedRaw = raw;
+  return best;
 }
 /* Do alag signal hain aur dono alag baat batate hain:
      synced_at — app ko data kab mila (cron chal raha hai ya nahi)
@@ -1201,7 +1212,7 @@ function syncStaleNote(){
   if(s && s.hours > SYNC_STALE_HOURS){
     return warn('સ્ટોક જૂનો છે',
       `Vyapar માંથી છેલ્લે ${syncAgeText(s.hours)} આવ્યું (${esc(s.at.toLocaleString('en-IN'))}). `
-      + 'રોજ સવારે 11 વાગ્યે અપડેટ થવું જોઈએ.');
+      + 'Vyapar Stock માં એન્ટ્રી થતાં જ અપડેટ થવું જોઈએ.');
   }
   const src = sourceAge();
   if(src && src.hours > SOURCE_STALE_HOURS){
@@ -2571,7 +2582,7 @@ async function renderVyaparTab(box){
         <div class="stat stat-info"><div class="num">${vyaparLive.length}</div><div class="lbl">લાઇવ Vyapar item</div></div>
       </div>
       <p class="config-note" style="margin:12px 0 0">
-        ${synced ? '📅 Vyapar માંથી છેલ્લે લીધેલું: <b>' + esc(synced.toLocaleString('en-IN')) + '</b> (' + syncAgeText(syncAge().hours) + '). રોજ સવારે 11 વાગ્યે જાતે અપડેટ થાય છે.'
+        ${synced ? '📅 Vyapar માંથી છેલ્લે લીધેલું: <b>' + esc(synced.toLocaleString('en-IN')) + '</b> (' + syncAgeText(syncAge().hours) + '). Vyapar Stock માં એન્ટ્રી થતાં જ જાતે અપડેટ થાય છે.'
                  : 'હજી સુધી Vyapar માંથી સ્ટોક આવ્યો નથી.'}
       </p>
     </div>
@@ -2972,7 +2983,7 @@ async function renderSettingsTab(box){
     <div class="card">
       <h3>🔄 Vyapar Sync</h3>
       <p class="config-note" style="margin-top:-4px">
-        સ્ટોક રોજ સવારે 11 વાગ્યે Vyapar માંથી જાતે આવી જાય છે — કંઈ કરવાનું નથી.
+        સ્ટોક Vyapar Stock માં એન્ટ્રી થતાં જ જાતે આવી જાય છે — કંઈ કરવાનું નથી.
       </p>
       ${(()=>{ const s = syncAge();
         if(!s) return '<div class="msg warn" style="margin:10px 0 0">હજી સુધી Vyapar માંથી સ્ટોક આવ્યો નથી.</div>';
@@ -3167,6 +3178,43 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refresh
 window.addEventListener('focus',  ()=>refreshVyapar());
 window.addEventListener('online', ()=>refreshVyapar(true));
 setInterval(()=>refreshVyapar(), 10 * 60 * 1000);
+
+/* ---------------- Live stock ----------------
+   Vyapar Stock me entry padte hi uska database 30 second ke andar badla hua
+   stock yahan bhej deta hai (sync/vyapar_stock_live.sql). App har 30 second
+   bas itna poochhta hai: "mere sabse naye synced_at ke baad kuch badla?"
+   Jawab aksar khali hota hai, to data lagbhag kuch nahi lagta; jo rows aati
+   hain sirf wahi cache me badalti hain. */
+const LIVE_POLL_MS = 30 * 1000;
+let vyaparLivePolling = false;
+async function pollVyaparLive(){
+  if(vyaparLivePolling || vyaparRefreshing || document.hidden || !vyaparLoaded) return;
+  lastSyncedAt();                              // vyaparMaxSyncedRaw taaza karo
+  if(!vyaparMaxSyncedRaw) return;
+  vyaparLivePolling = true;
+  try{
+    const r = await sb.from('pbs_vyapar_items').select('*').gt('synced_at', vyaparMaxSyncedRaw);
+    if(r.error || !r.data || !r.data.length) return;
+    let changed = false;
+    r.data.forEach(n => {
+      n.is_discontinued = !!n.discontinued_manual;
+      const old = vyaparIndex[n.item_name.toLowerCase()];
+      if(!old){ vyaparCache.push(n); changed = true; return; }
+      if(old.current_stock !== n.current_stock || old.is_active !== n.is_active
+         || old.is_discontinued !== n.is_discontinued) changed = true;
+      Object.assign(old, n);
+    });
+    vyaparCache.sort((a, b) => a.item_name < b.item_name ? -1 : a.item_name > b.item_name ? 1 : 0);
+    vyaparLive  = vyaparCache.filter(v => v.is_active !== false);
+    vyaparIndex = {};
+    vyaparCache.forEach(v => { vyaparIndex[v.item_name.toLowerCase()] = v; });
+    if(changed){
+      if(userIsBusy()) vyaparRenderPending = true;
+      else await render();
+    }
+  } finally { vyaparLivePolling = false; }
+}
+setInterval(pollVyaparLive, LIVE_POLL_MS);
 
 /* ---------------- boot ---------------- */
 (async function boot(){
