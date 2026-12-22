@@ -1172,13 +1172,11 @@ function lastSyncedAt(){
 /* Do alag signal hain aur dono alag baat batate hain:
      synced_at — app ko data kab mila (cron chal raha hai ya nahi)
      source_at — Vyapar ke apne numbers kitne taaza hain
-   Leg 2 ruke to dono jam jaate hain; leg 1 ruke to sirf source_at.
-   Isliye pehle synced_at dekhte hain — wahi asli "kuch aa hi nahi raha" hai.
-   30 aur 36 ghanta isliye: cron 11 baje chalta hai, thoda late din maaf ho,
-   par jo din chala hi nahi wo pakda jaaye. Upar wali pull kabhi late bhi
-   hoti hai, isliye use thodi zyada chhoot. */
-const SYNC_STALE_HOURS   = 30;
-const SOURCE_STALE_HOURS = 36;
+   Ab stock seedha Vyapar Stock se live aata hai aur dono ek hi waqt lete
+   hain. Entry na bhi ho to har ghante poora stock dobara aata hai, isliye
+   3 ghante tak kuch na aaye to live push ruka hua hai. */
+const SYNC_STALE_HOURS   = 3;
+const SOURCE_STALE_HOURS = 3;
 function syncAge(){
   const at = lastSyncedAt();
   return at ? {at, hours: (Date.now() - at.getTime()) / 36e5} : null;
